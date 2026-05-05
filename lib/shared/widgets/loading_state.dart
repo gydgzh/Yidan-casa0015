@@ -1,7 +1,8 @@
-// A centred progress indicator that is re-used everywhere. Tiny on purpose –
-// a single spinner is clearer than multiple shimmer implementations.
+// Loading state – simple centred spinner with mono caption.
 
 import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
 
 class LoadingState extends StatelessWidget {
   const LoadingState({super.key, this.message});
@@ -14,12 +15,22 @@ class LoadingState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(strokeWidth: 2.4),
+          const SizedBox(
+            width: 32,
+            height: 32,
+            child: CircularProgressIndicator(strokeWidth: 2.4),
+          ),
           if (message != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
-              message!,
-              style: Theme.of(context).textTheme.bodyMedium,
+              message!.toUpperCase(),
+              style: const TextStyle(
+                color: AppTheme.softPink,
+                fontFamily: AppTheme.monoFont,
+                fontSize: 11,
+                letterSpacing: 2,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ],

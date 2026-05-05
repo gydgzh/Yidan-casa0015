@@ -1,10 +1,10 @@
 // Horizontally scrolling chip bar used to filter the news list.
 //
-// A stateless widget that is purely driven by the caller – it never owns
-// state. In stage 2 the selected category will be lifted into a Provider.
+// Cyberpunk style – sharp-edged buttons with mono-typed labels.
 
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/news_category.dart';
 
 class CategoryChipBar extends StatelessWidget {
@@ -22,7 +22,7 @@ class CategoryChipBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 44,
+      height: 40,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: padding,
@@ -31,27 +31,52 @@ class CategoryChipBar extends StatelessWidget {
         itemBuilder: (context, i) {
           final cat = NewsCategory.values[i];
           final isSelected = cat == selected;
-          return ChoiceChip(
-            selected: isSelected,
-            onSelected: (_) => onSelected(cat),
-            avatar: Icon(
-              cat.icon,
-              size: 16,
-              color: isSelected ? Colors.white : cat.color,
-            ),
-            label: Text(cat.label),
-            labelStyle: TextStyle(
-              color: isSelected
-                  ? Colors.white
-                  : Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-            selectedColor: cat.color,
-            backgroundColor: Theme.of(context).colorScheme.surface,
-            side: BorderSide(
-              color: isSelected
-                  ? cat.color
-                  : Theme.of(context).colorScheme.outlineVariant,
+          final color = cat.color;
+          return InkWell(
+            onTap: () => onSelected(cat),
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: isSelected ? color : AppTheme.surface,
+                border: Border.all(
+                  color: isSelected ? color : AppTheme.outlineBright,
+                  width: 1.2,
+                ),
+                boxShadow: isSelected
+                    ? [
+                        BoxShadow(
+                          color: color.withOpacity(.45),
+                          blurRadius: 12,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    cat.icon,
+                    size: 14,
+                    color: isSelected ? Colors.white : color,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    cat.label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? Colors.white
+                          : AppTheme.textPrimary,
+                      fontFamily: AppTheme.monoFont,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },

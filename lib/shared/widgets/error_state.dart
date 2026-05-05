@@ -1,7 +1,9 @@
-// Shown whenever a provider / service raises an error. Unified styling keeps
-// the UX consistent across every screen.
+// Error-state widget – styled as a "CORRUPTED STACK TRACE" dialog.
 
 import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+import 'cyber_window.dart';
 
 class ErrorStateView extends StatelessWidget {
   const ErrorStateView({
@@ -15,47 +17,64 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: scheme.error.withOpacity(.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                color: scheme.error,
-                size: 34,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Something went wrong',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: CyberWindow(
+            title: '> CORRUPTED_STACK_TRACE',
+            titleBarColor: AppTheme.glitchRed,
+            titleColor: Colors.white,
+            iconLeading: Icons.error_outline_rounded,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceAlt,
+                    border: Border.all(
+                      color: AppTheme.glitchRed,
+                      width: 1.4,
+                    ),
                   ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: AppTheme.glitchRed,
+                    size: 30,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  '× ERROR ×',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppTheme.glitchRed,
+                        letterSpacing: 2,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontFamily: AppTheme.monoFont,
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+                if (onRetry != null) ...[
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: onRetry,
+                    child: const Text('RETRY'),
+                  ),
+                ],
+              ],
             ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 20),
-              FilledButton.tonal(
-                onPressed: onRetry,
-                child: const Text('Try again'),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

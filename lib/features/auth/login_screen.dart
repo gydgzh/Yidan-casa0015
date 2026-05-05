@@ -1,8 +1,10 @@
-// Login placeholder. Stage 1 only shows the UI – Firebase Auth logic will be
-// injected via an AuthService in stage 3. All error / loading UI is stubbed
-// here so stage 3 can swap in real state without layout changes.
+// Login screen – cyberpunk redesign. UI only; Firebase Auth wires in stage 3.
 
 import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../shared/widgets/cyber_window.dart';
+import '../../shared/widgets/glitch_background.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -27,124 +29,165 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Header illustration
-                Container(
-                  height: 120,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        scheme.primary,
-                        scheme.primary.withOpacity(.7),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.radar_rounded,
-                        color: Colors.white,
-                        size: 38,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'LocalScope',
-                        style: Theme.of(context)
-                            .textTheme
-                            .displaySmall
-                            ?.copyWith(color: Colors.white),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  _isRegister ? 'Create your account' : 'Welcome back',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _isRegister
-                      ? 'Sign up to save your favourites and preferences.'
-                      : 'Sign in to sync your saved news across devices.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                ),
-                const SizedBox(height: 20),
-                TextFormField(
-                  controller: _email,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.email_outlined),
-                    labelText: 'Email',
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (v) =>
-                      (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _password,
-                  obscureText: _obscure,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    labelText: 'Password',
-                    suffixIcon: IconButton(
-                      onPressed: () => setState(() => _obscure = !_obscure),
-                      icon: Icon(
-                        _obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                  ),
-                  validator: (v) =>
-                      (v == null || v.length < 6) ? 'At least 6 characters' : null,
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () {
-                    if (_formKey.currentState?.validate() ?? false) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Firebase Auth is wired up in stage 3.',
-                          ),
+      backgroundColor: AppTheme.bg,
+      appBar: AppBar(
+        backgroundColor: AppTheme.bg,
+        title: const Text('ACCOUNT'),
+      ),
+      body: Stack(
+        children: [
+          const GlitchBackground(intensity: 1.4),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ─── Branded header ────────────────────────────────
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        border: Border.all(
+                          color: AppTheme.outlineBright,
+                          width: 1.4,
                         ),
-                      );
-                    }
-                  },
-                  child: Text(_isRegister ? 'Create account' : 'Sign in'),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.neonPink.withOpacity(.35),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: AppTheme.neonPink,
+                              boxShadow: [
+                                BoxShadow(
+                                  color:
+                                      AppTheme.neonPink.withOpacity(.8),
+                                  blurRadius: 24,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.radar_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'LOCALSCOPE',
+                            style: Theme.of(context)
+                                .textTheme
+                                .displaySmall
+                                ?.copyWith(
+                                  letterSpacing: 4,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            '> SECURE TERMINAL ACCESS',
+                            style: TextStyle(
+                              color: AppTheme.softPink,
+                              fontFamily: AppTheme.monoFont,
+                              letterSpacing: 2,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    CyberWindow(
+                      title: _isRegister
+                          ? '> REGISTER_NEW_USER'
+                          : '> LOGIN_PROMPT',
+                      iconLeading: Icons.lock_rounded,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            controller: _email,
+                            decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.email_outlined),
+                              labelText: 'EMAIL',
+                            ),
+                            keyboardType: TextInputType.emailAddress,
+                            validator: (v) => (v == null || !v.contains('@'))
+                                ? 'Enter a valid email'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _password,
+                            obscureText: _obscure,
+                            decoration: InputDecoration(
+                              prefixIcon:
+                                  const Icon(Icons.lock_outline_rounded),
+                              labelText: 'PASSWORD',
+                              suffixIcon: IconButton(
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                              ),
+                            ),
+                            validator: (v) => (v == null || v.length < 6)
+                                ? 'At least 6 characters'
+                                : null,
+                          ),
+                          const SizedBox(height: 18),
+                          FilledButton(
+                            onPressed: () {
+                              if (_formKey.currentState?.validate() ??
+                                  false) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      '> AUTH MODULE ARRIVES IN STAGE 3',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            child: Text(
+                              _isRegister
+                                  ? 'CREATE ACCOUNT'
+                                  : 'SIGN IN',
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _isRegister = !_isRegister),
+                            child: Text(
+                              _isRegister
+                                  ? '« HAVE AN ACCOUNT? SIGN IN'
+                                  : 'NEW HERE? CREATE ACCOUNT »',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                TextButton(
-                  onPressed: () =>
-                      setState(() => _isRegister = !_isRegister),
-                  child: Text(
-                    _isRegister
-                        ? 'Already have an account? Sign in'
-                        : 'New here? Create an account',
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

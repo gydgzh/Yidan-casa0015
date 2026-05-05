@@ -1,13 +1,17 @@
-// Detail screen for a single piece of news.
+// Detail screen for a single piece of news – cyberpunk redesign.
 //
-// Uses a Sliver app bar with a hero image, a category badge, a time-and-place
-// row and the article body. The bookmark button is stateful locally for
-// stage 1; it will be wired to a FavoritesProvider in stage 2.
+// Layout: hero image with gradient overlay, "MEMORY DUMP" style header,
+// metadata block, body text, and CTA buttons (save / directions).
+// All existing functionality (bookmarking, navigation to directions
+// screen) is preserved.
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../data/models/news_item.dart';
+import '../../shared/widgets/cyber_window.dart';
+import '../../shared/widgets/glitch_background.dart';
 import '../map/directions_map_screen.dart';
 
 class NewsDetailScreen extends StatefulWidget {
@@ -22,194 +26,200 @@ class NewsDetailScreen extends StatefulWidget {
 class _NewsDetailScreenState extends State<NewsDetailScreen> {
   bool _isFavorite = false;
 
+  void _toggleFavorite() {
+    setState(() => _isFavorite = !_isFavorite);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isFavorite
+              ? '> SAVED TO BUFFER'
+              : '> REMOVED FROM BUFFER',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final item = widget.item;
+    final color = item.category.color;
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            expandedHeight: item.imageUrl != null ? 260 : 120,
-            pinned: true,
-            backgroundColor: scheme.surface,
-            foregroundColor: scheme.onSurface,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            actions: [
-              IconButton(
-                tooltip: _isFavorite ? 'Remove bookmark' : 'Bookmark',
-                onPressed: () {
-                  setState(() => _isFavorite = !_isFavorite);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        _isFavorite
-                            ? 'Saved to your bookmarks'
-                            : 'Removed from bookmarks',
-                      ),
-                    ),
-                  );
-                },
-                icon: Icon(
-                  _isFavorite
-                      ? Icons.bookmark_rounded
-                      : Icons.bookmark_border_rounded,
-                  color: _isFavorite ? scheme.primary : null,
+      backgroundColor: AppTheme.bg,
+      body: Stack(
+        children: [
+          const GlitchBackground(),
+          CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: item.imageUrl != null ? 240 : 100,
+                pinned: true,
+                backgroundColor: AppTheme.bg,
+                foregroundColor: AppTheme.softPink,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
-              ),
-              IconButton(
-                tooltip: 'Share',
-                onPressed: () {},
-                icon: const Icon(Icons.ios_share_rounded),
-              ),
-            ],
-            flexibleSpace: item.imageUrl == null
-                ? null
-                : FlexibleSpaceBar(
-                    background: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Image.network(
-                          item.imageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: scheme.outlineVariant,
-                          ),
-                        ),
-                        // Bottom fade for readability behind the app bar.
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.black.withOpacity(.0),
-                                Colors.black.withOpacity(.25),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                actions: [
+                  IconButton(
+                    tooltip:
+                        _isFavorite ? 'Remove bookmark' : 'Bookmark',
+                    onPressed: _toggleFavorite,
+                    icon: Icon(
+                      _isFavorite
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      color: _isFavorite
+                          ? AppTheme.neonCyan
+                          : AppTheme.softPink,
                     ),
                   ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-            sliver: SliverList.list(
-              children: [
-                // Category chip
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: item.category.color.withOpacity(.12),
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            item.category.icon,
-                            size: 14,
-                            color: item.category.color,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            item.category.label,
-                            style: TextStyle(
-                              color: item.category.color,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                  IconButton(
+                    tooltip: 'Share',
+                    onPressed: () {},
+                    icon: const Icon(Icons.ios_share_rounded),
+                  ),
+                ],
+                flexibleSpace: item.imageUrl == null
+                    ? null
+                    : FlexibleSpaceBar(
+                        background: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.network(
+                              item.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: AppTheme.surfaceAlt,
+                              ),
                             ),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    AppTheme.bg.withOpacity(.2),
+                                    AppTheme.bg,
+                                  ],
+                                ),
+                              ),
+                            ),
+                            CustomPaint(
+                              painter: _DetailScanlinePainter(),
+                              size: Size.infinite,
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                sliver: SliverList.list(
+                  children: [
+                    CyberWindow(
+                      title:
+                          '> MEMORY_DUMP :: ${item.id.toUpperCase()}',
+                      titleBarColor: color,
+                      titleColor: AppTheme.bg,
+                      iconLeading: item.category.icon,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CyberTag(
+                            label: item.category.label,
+                            color: color,
+                            icon: item.category.icon,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            item.title,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  height: 1.25,
+                                ),
+                          ),
+                          const SizedBox(height: 14),
+                          _MetaRow(
+                            icon: Icons.place_rounded,
+                            text: item.locationName,
+                            color: AppTheme.neonCyan,
+                          ),
+                          const SizedBox(height: 6),
+                          _MetaRow(
+                            icon: Icons.schedule_rounded,
+                            text: DateFormat('EEE d MMM • HH:mm')
+                                .format(item.publishedAt)
+                                .toUpperCase(),
+                            color: AppTheme.softPink,
+                          ),
+                          const SizedBox(height: 6),
+                          _MetaRow(
+                            icon: Icons.person_outline_rounded,
+                            text: item.author.toUpperCase(),
+                            color: AppTheme.textMuted,
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  item.title,
-                  style: Theme.of(context).textTheme.displaySmall,
-                ),
-                const SizedBox(height: 12),
-                _MetaRow(
-                  icon: Icons.place_rounded,
-                  text: item.locationName,
-                ),
-                const SizedBox(height: 6),
-                _MetaRow(
-                  icon: Icons.schedule_rounded,
-                  text: DateFormat('EEE d MMM • HH:mm').format(item.publishedAt),
-                ),
-                const SizedBox(height: 6),
-                _MetaRow(
-                  icon: Icons.person_outline_rounded,
-                  text: item.author,
-                ),
-                const SizedBox(height: 20),
-                const Divider(height: 1),
-                const SizedBox(height: 20),
-                Text(
-                  item.body,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 28),
-                // Call to action row at the bottom.
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          setState(() => _isFavorite = !_isFavorite);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                _isFavorite
-                                    ? 'Saved to your bookmarks'
-                                    : 'Removed from bookmarks',
-                              ),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
-                        },
-                        icon: Icon(
-                          _isFavorite
-                              ? Icons.bookmark_rounded
-                              : Icons.bookmark_border_rounded,
-                        ),
-                        label: Text(
-                          _isFavorite ? 'Saved' : 'Save for later',
+                    const SizedBox(height: 16),
+                    CyberWindow(
+                      title: '> BODY_STREAM',
+                      iconLeading: Icons.terminal_rounded,
+                      child: Text(
+                        item.body,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15,
+                          height: 1.55,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    FilledButton.tonalIcon(
-                      onPressed: () {
-                        // Navigate to internal directions map screen
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => DirectionsMapScreen(
-                              destination: item,
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _toggleFavorite,
+                            icon: Icon(
+                              _isFavorite
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                            ),
+                            label: Text(
+                              _isFavorite ? 'SAVED' : 'SAVE',
                             ),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.directions_rounded),
-                      label: const Text('Directions'),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.neonCyan,
+                              foregroundColor: AppTheme.bg,
+                            ),
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => DirectionsMapScreen(
+                                    destination: item,
+                                  ),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.directions_rounded),
+                            label: const Text('ROUTE'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
@@ -218,27 +228,49 @@ class _NewsDetailScreenState extends State<NewsDetailScreen> {
 }
 
 class _MetaRow extends StatelessWidget {
-  const _MetaRow({required this.icon, required this.text});
+  const _MetaRow({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
 
   final IconData icon;
   final String text;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+        Icon(icon, size: 14, color: color),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: TextStyle(
+              color: color,
+              fontFamily: AppTheme.monoFont,
+              fontSize: 12,
+              letterSpacing: 1,
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+class _DetailScanlinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(.04)
+      ..strokeWidth = 1;
+    for (double y = 0; y < size.height; y += 4) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

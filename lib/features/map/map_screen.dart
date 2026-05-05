@@ -1,31 +1,75 @@
-// Map home screen – shows real OpenStreetMap with user location and news markers
+// Map home screen – cyberpunk styled.
+//
+// Stage 2 (current): the map and "LATEST UPDATES" strip read from
+// NewsRepository, which scrapes Wikipedia's Geosearch API for live nearby
+// points of interest and falls back to MockNews when offline. The hotspot
+// row remains seeded from MockNews — those are curated London neighbourhoods,
+// not individual articles, so they don't need to come from the live feed.
 
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/mock/mock_news.dart';
 import '../../data/models/news_item.dart';
+import '../../data/sources/news_repository.dart';
+import '../../shared/widgets/cyber_window.dart';
+import '../../shared/widgets/glitch_background.dart';
 import '../../shared/widgets/section_header.dart';
 import 'widgets/hotspot_card.dart';
 import 'widgets/real_map_widget.dart';
 
-class MapScreen extends StatelessWidget {
+class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
   @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  late Future<List<NewsItem>> _future;
+
+  // UCL/Bloomsbury default centre. Real geolocator fix replaces this once
+  // permission has been granted (handled inside RealMapWidget).
+  static const _seedLat = 51.5246;
+  static const _seedLng = -0.1340;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = NewsRepository.instance.fetchNearby(
+      lat: _seedLat,
+      lng: _seedLng,
+      radiusMetres: 4000,
+    );
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _future = NewsRepository.instance.fetchNearby(
+        lat: _seedLat,
+        lng: _seedLng,
+        radiusMetres: 4000,
+        forceRefresh: true,
+      );
+    });
+    await _future;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final items = MockNews.items;
     final hotspots = MockNews.hotspots;
-    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
+      backgroundColor: AppTheme.bg,
       appBar: AppBar(
-        title: const Text('LocalScope'),
+        backgroundColor: AppTheme.bg,
+        title: const _LogoTitle(),
         actions: [
           IconButton(
-            tooltip: 'Search',
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () {},
+            tooltip: 'Refresh feed',
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: _refresh,
           ),
           IconButton(
             tooltip: 'Sign in',
@@ -34,93 +78,115 @@ class MapScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          // ──────────────────────────────  Header strip
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.my_location_rounded,
-                  size: 18,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Near UCL, Bloomsbury',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+      body: FutureBuilder<List<NewsItem>>(
+        future: _future,
+        builder: (context, snap) {
+          final waiting = snap.connectionState == ConnectionState.waiting;
+          // Show seed/mock items while the live fetch is in flight so the
+          // map is never empty even on the first launch.
+          final items = (snap.data ?? NewsRepository.instance.seedItems);
+          final sourceLabel =
+              waiting ? 'FETCHING…' : NewsRepository.instance.lastSourceLabel;
+
+          return Stack(
+            children: [
+              const GlitchBackground(),
+              ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  // ─── Header strip ───────────────────────────────────────
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.my_location_rounded,
+                          size: 16,
+                          color: AppTheme.neonCyan,
                         ),
-                  ),
-                ),
-                // Quick stat pill – number of live events around the user.
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withOpacity(.08),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    '${items.length} live',
-                    style: TextStyle(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                        const SizedBox(width: 6),
+                        const Expanded(
+                          child: Text(
+                            'NEAR UCL :: BLOOMSBURY',
+                            style: TextStyle(
+                              color: AppTheme.softPink,
+                              fontFamily: AppTheme.monoFont,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              letterSpacing: 1.6,
+                            ),
+                          ),
+                        ),
+                        CyberTag(
+                          label: '${items.length} LIVE',
+                          color: AppTheme.neonCyan,
+                          icon: Icons.bolt_rounded,
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
 
-          // ──────────────────────────────  Map canvas
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: AspectRatio(
-              aspectRatio: 4 / 3,
-              child: RealMapWidget(
-                items: items,
-                onMarkerTap: (item) => _openDetail(context, item),
-              ),
-            ),
-          ),
+                  // ─── Live source badge ────────────────────────────────
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      sourceLabel,
+                      style: const TextStyle(
+                        color: AppTheme.neonCyan,
+                        fontFamily: AppTheme.monoFont,
+                        fontSize: 10,
+                        letterSpacing: 1.6,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
 
-          // ──────────────────────────────  Hotspot cards
-          const SectionHeader(title: 'Hotspots near you'),
-          SizedBox(
-            height: 168,
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              scrollDirection: Axis.horizontal,
-              itemCount: hotspots.length,
-              itemBuilder: (context, index) => HotspotCard(
-                hotspot: hotspots[index],
-                onTap: () {},
-              ),
-            ),
-          ),
+                  // ─── Map canvas ─────────────────────────────────────────
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: RealMapWidget(
+                        items: items,
+                        onMarkerTap: (item) => _openDetail(context, item),
+                      ),
+                    ),
+                  ),
 
-          // ──────────────────────────────  Quick "latest 3" strip
-          SectionHeader(
-            title: 'Latest updates',
-            trailing: TextButton(
-              onPressed: () {},
-              child: const Text('See all'),
-            ),
-          ),
-          ...items.take(3).map(
-                (i) => _MiniNewsTile(
-                  item: i,
-                  onTap: () => _openDetail(context, i),
-                ),
+                  // ─── Hotspots section ───────────────────────────────────
+                  const SectionHeader(title: 'Hotspots near you'),
+                  SizedBox(
+                    height: 174,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: hotspots.length,
+                      itemBuilder: (context, index) => HotspotCard(
+                        hotspot: hotspots[index],
+                        onTap: () {},
+                      ),
+                    ),
+                  ),
+
+                  // ─── Latest updates strip ───────────────────────────────
+                  SectionHeader(
+                    title: 'Latest updates',
+                    trailing: TextButton(
+                      onPressed: _refresh,
+                      child: const Text('REFRESH »'),
+                    ),
+                  ),
+                  ...items.take(3).map(
+                        (i) => _MiniNewsTile(
+                          item: i,
+                          onTap: () => _openDetail(context, i),
+                        ),
+                      ),
+                ],
               ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -130,7 +196,50 @@ class MapScreen extends StatelessWidget {
   }
 }
 
-/// Compact list tile shown under the map for quick access to the newest items.
+/// Branded "LocalScope" wordmark with neon glow.
+class _LogoTitle extends StatelessWidget {
+  const _LogoTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(
+            color: AppTheme.neonPink,
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.neonPink.withOpacity(.8),
+                blurRadius: 14,
+              ),
+            ],
+          ),
+          child: const Icon(
+            Icons.radar_rounded,
+            color: Colors.white,
+            size: 16,
+          ),
+        ),
+        const SizedBox(width: 8),
+        const Text(
+          'LOCALSCOPE',
+          style: TextStyle(
+            color: AppTheme.softPink,
+            fontFamily: AppTheme.monoFont,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2.4,
+            fontSize: 16,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Compact mini-tile for the "Latest updates" strip under the map.
 class _MiniNewsTile extends StatelessWidget {
   const _MiniNewsTile({required this.item, required this.onTap});
 
@@ -139,36 +248,37 @@ class _MiniNewsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
+              color: AppTheme.surface,
               border: Border.all(
-                color: scheme.outlineVariant.withOpacity(.7),
+                color: AppTheme.outlineBright,
+                width: 1,
               ),
             ),
             child: Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
-                    color: item.category.color.withOpacity(.12),
-                    borderRadius: BorderRadius.circular(10),
+                    color: item.category.color.withOpacity(.18),
+                    border: Border.all(
+                      color: item.category.color,
+                      width: 1.2,
+                    ),
                   ),
                   child: Icon(
                     item.category.icon,
                     color: item.category.color,
-                    size: 20,
+                    size: 18,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -180,21 +290,33 @@ class _MiniNewsTile extends StatelessWidget {
                         item.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleMedium,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontFamily: AppTheme.monoFont,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          letterSpacing: 0.5,
+                          height: 1.3,
+                        ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
-                        item.locationName,
+                        item.locationName.toUpperCase(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: const TextStyle(
+                          color: AppTheme.neonCyan,
+                          fontFamily: AppTheme.monoFont,
+                          fontSize: 10,
+                          letterSpacing: 1.2,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 const Icon(
                   Icons.chevron_right_rounded,
-                  color: Colors.black26,
+                  color: AppTheme.softPink,
                 ),
               ],
             ),

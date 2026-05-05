@@ -28,5 +28,9 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>NSLocationUsageDescription</key>
+	<string>LocalScope uses your location to show your position on the map and find nearby news.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>LocalScope uses your location to show your position on the map and find nearby news.</string>
 </dict>
 </plist>

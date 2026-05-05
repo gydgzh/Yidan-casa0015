@@ -53,5 +53,12 @@
 	<string>This app needs access to location to show your position on the map and find nearby news.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>This app needs access to location to show your position on the map and find nearby news.</string>
+	
+	<!-- Network permissions for map tiles -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

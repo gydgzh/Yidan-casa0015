@@ -1,10 +1,12 @@
-// Main list card used in the News tab and later on the favorites tab.
-// Shows image, category badge, title, summary and a time-ago label.
+// News card – wrapped in a CyberWindow so each item looks like a system
+// dialog with a "CORRUPTED STACK TRACE" / "MEMORY DUMP" style title bar.
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../../data/models/news_item.dart';
+import '../../../shared/widgets/cyber_window.dart';
 
 class NewsCard extends StatelessWidget {
   const NewsCard({
@@ -22,130 +24,153 @@ class NewsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final color = item.category.color;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Material(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: scheme.outlineVariant.withOpacity(.7),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (item.imageUrl != null)
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(18),
-                    ),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        item.imageUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: scheme.outlineVariant.withOpacity(.3),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        loadingBuilder: (context, child, progress) {
-                          if (progress == null) return child;
-                          return Container(
-                            color: scheme.outlineVariant.withOpacity(.2),
-                            alignment: Alignment.center,
-                            child: const CircularProgressIndicator(
-                              strokeWidth: 2,
-                            ),
-                          );
-                        },
-                      ),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: CyberWindow(
+        title: '> ${item.category.label} :: ${item.id.toUpperCase()}',
+        titleBarColor: color,
+        titleColor: AppTheme.bg,
+        iconLeading: item.category.icon,
+        padding: EdgeInsets.zero,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (item.imageUrl != null)
+              Container(
+                decoration: const BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: AppTheme.outlineBright,
+                      width: 1.2,
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(
+                      color.withOpacity(.18),
+                      BlendMode.overlay,
+                    ),
+                    child: Image.network(
+                      item.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: AppTheme.surfaceAlt,
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.broken_image_outlined,
+                          color: AppTheme.textMuted,
+                        ),
+                      ),
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return Container(
+                          color: AppTheme.surfaceAlt,
+                          alignment: Alignment.center,
+                          child: const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Row(
-                        children: [
-                          _CategoryBadge(item: item),
-                          const Spacer(),
-                          Text(
-                            _timeAgo(item.publishedAt),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          if (onToggleFavorite != null) ...[
-                            const SizedBox(width: 4),
-                            IconButton(
-                              onPressed: onToggleFavorite,
-                              iconSize: 20,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
-                              ),
-                              icon: Icon(
-                                isFavorite
-                                    ? Icons.bookmark_rounded
-                                    : Icons.bookmark_border_rounded,
-                                color: isFavorite
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ],
+                      CyberTag(
+                        label: item.category.label,
+                        color: color,
+                        icon: item.category.icon,
                       ),
-                      const SizedBox(height: 10),
+                      const Spacer(),
                       Text(
-                        item.title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        '※ ${_timeAgo(item.publishedAt)}',
+                        style: const TextStyle(
+                          color: AppTheme.textMuted,
+                          fontFamily: AppTheme.monoFont,
+                          fontSize: 11,
+                          letterSpacing: 1,
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        item.summary,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      if (onToggleFavorite != null) ...[
+                        const SizedBox(width: 4),
+                        IconButton(
+                          onPressed: onToggleFavorite,
+                          iconSize: 18,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 28,
+                            minHeight: 28,
+                          ),
+                          icon: Icon(
+                            isFavorite
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            color: isFavorite
+                                ? AppTheme.neonCyan
+                                : AppTheme.softPink,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    item.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.summary,
+                    style: const TextStyle(
+                      color: AppTheme.textMuted,
+                      fontSize: 13,
+                      height: 1.45,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.place_rounded,
+                        size: 14,
+                        color: AppTheme.neonCyan,
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.place_outlined,
-                            size: 16,
-                            color: scheme.onSurfaceVariant,
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          item.locationName,
+                          style: const TextStyle(
+                            color: AppTheme.neonCyan,
+                            fontFamily: AppTheme.monoFont,
+                            fontSize: 11,
+                            letterSpacing: 1,
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              item.locationName,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -153,42 +178,10 @@ class NewsCard extends StatelessWidget {
 
   String _timeAgo(DateTime then) {
     final diff = DateTime.now().difference(then);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return DateFormat.yMMMd().format(then);
-  }
-}
-
-class _CategoryBadge extends StatelessWidget {
-  const _CategoryBadge({required this.item});
-
-  final NewsItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: item.category.color.withOpacity(.12),
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(item.category.icon, size: 14, color: item.category.color),
-          const SizedBox(width: 4),
-          Text(
-            item.category.label,
-            style: TextStyle(
-              color: item.category.color,
-              fontWeight: FontWeight.w700,
-              fontSize: 11,
-            ),
-          ),
-        ],
-      ),
-    );
+    if (diff.inMinutes < 1) return 'NOW';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}M AGO';
+    if (diff.inHours < 24) return '${diff.inHours}H AGO';
+    if (diff.inDays < 7) return '${diff.inDays}D AGO';
+    return DateFormat('dd MMM').format(then).toUpperCase();
   }
 }

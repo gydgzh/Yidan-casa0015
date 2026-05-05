@@ -1,11 +1,11 @@
 // HomeShell – the root-level widget after MaterialApp.
-//
-// Hosts a Material 3 NavigationBar and swaps between the four main feature
-// screens. We use IndexedStack so each tab keeps its scroll position (nicer
-// UX on mobile and a common marking rubric talking point).
+// Hosts a Material 3 NavigationBar (cyberpunk styled by AppTheme) and swaps
+// between the four main feature screens. IndexedStack preserves scroll
+// position between tab switches.
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../favorites/favorites_screen.dart';
 import '../map/map_screen.dart';
 import '../news/news_list_screen.dart';
@@ -21,8 +21,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  // Keeping the tab widgets in a list (not build-time) preserves state between
-  // tab switches. All four tabs are created once when the shell is mounted.
   final List<Widget> _tabs = const [
     MapScreen(),
     NewsListScreen(),
@@ -33,32 +31,42 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.bg,
       body: IndexedStack(index: _index, children: _tabs),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map_rounded),
-            label: 'Map',
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(
+            top: BorderSide(color: AppTheme.outlineBright, width: 1.2),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.article_outlined),
-            selectedIcon: Icon(Icons.article_rounded),
-            label: 'News',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'Saved',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Settings',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          backgroundColor: Colors.transparent,
+          selectedIndex: _index,
+          onDestinationSelected: (i) => setState(() => _index = i),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.map_outlined),
+              selectedIcon: Icon(Icons.map_rounded),
+              label: 'MAP',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.article_outlined),
+              selectedIcon: Icon(Icons.article_rounded),
+              label: 'FEED',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bookmark_border_rounded),
+              selectedIcon: Icon(Icons.bookmark_rounded),
+              label: 'SAVED',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.tune_rounded),
+              selectedIcon: Icon(Icons.settings_rounded),
+              label: 'CONFIG',
+            ),
+          ],
+        ),
       ),
     );
   }

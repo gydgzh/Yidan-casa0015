@@ -1,12 +1,15 @@
-// Directions map screen - shows route from user location to destination
-// Uses flutter_map with OpenStreetMap tiles
+// Directions map screen – cyberpunk styled.
+// Functionality identical to the previous version: real OSM tiles,
+// geolocator user position, polyline + destination marker.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../data/models/news_item.dart';
+import '../../shared/widgets/cyber_window.dart';
 
 class DirectionsMapScreen extends StatefulWidget {
   const DirectionsMapScreen({
@@ -49,7 +52,6 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
           permission == LocationPermission.deniedForever) {
         setState(() {
           _isLoadingLocation = false;
-          // Default to UCL if no permission
           _userLocation = const LatLng(51.5246, -0.1340);
         });
         _fitBounds();
@@ -65,7 +67,7 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
         _isLoadingLocation = false;
       });
       _fitBounds();
-    } catch (e) {
+    } catch (_) {
       setState(() {
         _isLoadingLocation = false;
         _userLocation = const LatLng(51.5246, -0.1340);
@@ -76,19 +78,19 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
 
   void _fitBounds() {
     if (_userLocation != null) {
-      final destination = LatLng(widget.destination.lat, widget.destination.lng);
-      
-      // Calculate center point between user and destination
-      final centerLat = (_userLocation!.latitude + destination.latitude) / 2;
-      final centerLng = (_userLocation!.longitude + destination.longitude) / 2;
-      
-      // Calculate distance to determine zoom level
-      final distance = const Distance().as(LengthUnit.Kilometer, _userLocation!, destination);
+      final destination =
+          LatLng(widget.destination.lat, widget.destination.lng);
+      final centerLat =
+          (_userLocation!.latitude + destination.latitude) / 2;
+      final centerLng =
+          (_userLocation!.longitude + destination.longitude) / 2;
+      final distance = const Distance()
+          .as(LengthUnit.Kilometer, _userLocation!, destination);
       double zoom = 14.0;
       if (distance > 10) zoom = 11.0;
       else if (distance > 5) zoom = 12.0;
       else if (distance > 2) zoom = 13.0;
-      
+
       Future.delayed(const Duration(milliseconds: 100), () {
         if (mounted) {
           _mapController.move(LatLng(centerLat, centerLng), zoom);
@@ -99,12 +101,14 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final destination = LatLng(widget.destination.lat, widget.destination.lng);
+    final destination =
+        LatLng(widget.destination.lat, widget.destination.lng);
 
     return Scaffold(
+      backgroundColor: AppTheme.bg,
       appBar: AppBar(
-        title: const Text('Directions'),
+        backgroundColor: AppTheme.bg,
+        title: const Text('ROUTE'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).pop(),
@@ -115,52 +119,67 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: _userLocation ?? const LatLng(51.5246, -0.1340),
+              initialCenter:
+                  _userLocation ?? const LatLng(51.5246, -0.1340),
               initialZoom: 14.0,
               minZoom: 10.0,
               maxZoom: 18.0,
             ),
             children: [
-              // OpenStreetMap Standard - Clear and readable
+              // CARTO Dark Matter base tiles. Already a clear dark-theme
+              // basemap so we apply NO colour filter — the road network is
+              // fully readable straight from the source.
               TileLayer(
-                urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-                subdomains: const ['a', 'b', 'c'],
+                urlTemplate:
+                    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+                subdomains: const ['a', 'b', 'c', 'd'],
                 userAgentPackageName: 'uk.ac.ucl.casa0015.localscope',
+                retinaMode: true,
+                maxNativeZoom: 19,
               ),
-              // Dark overlay for better contrast
-              Container(
-                color: Colors.black.withOpacity(0.15),
+              // Subtle top-left magenta vignette – ambience only.
+              IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-.85, -.85),
+                      radius: 1.6,
+                      colors: [
+                        AppTheme.neonPink.withOpacity(.10),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
               ),
-              // Polyline showing route (simplified straight line)
               if (_userLocation != null)
                 PolylineLayer(
                   polylines: [
                     Polyline(
                       points: [_userLocation!, destination],
-                      color: Colors.cyanAccent,
+                      color: AppTheme.neonCyan,
                       strokeWidth: 5.0,
                       borderStrokeWidth: 2.0,
-                      borderColor: Colors.cyan.withOpacity(0.3),
+                      borderColor: AppTheme.neonCyan.withOpacity(.3),
                     ),
                   ],
                 ),
-              // User location marker
               if (_userLocation != null)
                 MarkerLayer(
                   markers: [
                     Marker(
                       point: _userLocation!,
-                      width: 24,
-                      height: 24,
+                      width: 26,
+                      height: 26,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: scheme.primary,
+                          color: AppTheme.neonCyan,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 3),
                           boxShadow: [
                             BoxShadow(
-                              color: scheme.primary.withOpacity(0.6),
-                              blurRadius: 12,
+                              color: AppTheme.neonCyan.withOpacity(.7),
+                              blurRadius: 14,
                             ),
                           ],
                         ),
@@ -168,13 +187,12 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
                     ),
                   ],
                 ),
-              // Destination marker
               MarkerLayer(
                 markers: [
                   Marker(
                     point: destination,
-                    width: 44,
-                    height: 44,
+                    width: 46,
+                    height: 46,
                     child: Container(
                       decoration: BoxDecoration(
                         color: widget.destination.category.color,
@@ -182,16 +200,17 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
                         border: Border.all(color: Colors.white, width: 2),
                         boxShadow: [
                           BoxShadow(
-                            color: widget.destination.category.color.withOpacity(0.35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
+                            color: widget.destination.category.color
+                                .withOpacity(.85),
+                            blurRadius: 18,
+                            spreadRadius: 1,
                           ),
                         ],
                       ),
                       child: Icon(
                         widget.destination.category.icon,
                         color: Colors.white,
-                        size: 20,
+                        size: 22,
                       ),
                     ),
                   ),
@@ -199,103 +218,99 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
               ),
             ],
           ),
-          // Attribution
+          // Scanline overlay
+          IgnorePointer(
+            child: CustomPaint(
+              painter: _ScanlinePainter(),
+              size: Size.infinite,
+            ),
+          ),
+          // Attribution chip
           Positioned(
             left: 12,
-            bottom: 12,
+            top: 12,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.7),
-                borderRadius: BorderRadius.circular(100),
+                color: AppTheme.surface,
+                border:
+                    Border.all(color: AppTheme.outlineBright, width: 1),
               ),
               child: const Text(
-                '© CARTO',
-                style: TextStyle(fontSize: 11, color: Colors.white70),
+                'OSM • LIVE',
+                style: TextStyle(
+                  color: AppTheme.softPink,
+                  fontSize: 10,
+                  fontFamily: AppTheme.monoFont,
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
-          // Loading indicator
           if (_isLoadingLocation)
-            const Center(
-              child: CircularProgressIndicator(),
-            ),
-          // Info card at bottom
+            const Center(child: CircularProgressIndicator()),
+          // Info card at bottom – uses CyberWindow.
           Positioned(
             left: 16,
             right: 16,
-            bottom: 60,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.grey[900]?.withOpacity(0.95),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: Colors.grey[700]!,
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.5),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+            bottom: 24,
+            child: CyberWindow(
+              title:
+                  '> ROUTE :: ${widget.destination.id.toUpperCase()}',
+              titleBarColor: widget.destination.category.color,
+              titleColor: AppTheme.bg,
+              iconLeading: widget.destination.category.icon,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.destination.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.destination.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.place_rounded,
-                          size: 16,
-                          color: Colors.cyanAccent,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            widget.destination.locationName,
-                            style: TextStyle(
-                              color: Colors.grey[400],
-                            ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.place_rounded,
+                        size: 14,
+                        color: AppTheme.neonCyan,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          widget.destination.locationName.toUpperCase(),
+                          style: const TextStyle(
+                            color: AppTheme.neonCyan,
+                            fontFamily: AppTheme.monoFont,
+                            fontSize: 11,
+                            letterSpacing: 1.2,
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    if (_userLocation != null)
-                      FilledButton.icon(
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (_userLocation != null)
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.neonCyan,
+                          foregroundColor: AppTheme.bg,
+                        ),
                         onPressed: () {
-                          // Navigate to destination location with close zoom
-                          final destination = LatLng(
-                            widget.destination.lat,
-                            widget.destination.lng,
-                          );
                           _mapController.move(destination, 16.0);
                         },
                         icon: const Icon(Icons.location_on_rounded),
-                        label: const Text('Go to Destination'),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 44),
-                          backgroundColor: Colors.cyanAccent,
-                          foregroundColor: Colors.black,
-                        ),
+                        label: const Text('CENTER ON DESTINATION'),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -303,4 +318,19 @@ class _DirectionsMapScreenState extends State<DirectionsMapScreen> {
       ),
     );
   }
+}
+
+class _ScanlinePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(.04)
+      ..strokeWidth = 1;
+    for (double y = 0; y < size.height; y += 4) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

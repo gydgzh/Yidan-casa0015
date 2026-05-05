@@ -18,17 +18,17 @@ enum NewsCategory {
   String get label {
     switch (this) {
       case NewsCategory.all:
-        return 'All';
+        return 'ALL';
       case NewsCategory.hotspot:
-        return 'Hotspots';
+        return 'HOTSPOT';
       case NewsCategory.community:
-        return 'Community';
+        return 'COMMUNITY';
       case NewsCategory.traffic:
-        return 'Traffic';
+        return 'TRAFFIC';
       case NewsCategory.safety:
-        return 'Safety';
+        return 'SAFETY';
       case NewsCategory.news:
-        return 'News';
+        return 'NEWS';
     }
   }
 
@@ -53,21 +53,21 @@ enum NewsCategory {
     }
   }
 
-  /// Accent colour used for chip selection + marker fill.
+  /// Accent colour used for chip selection + marker fill. Cyberpunk neons.
   Color get color {
     switch (this) {
       case NewsCategory.all:
-        return const Color(0xFF1F6FEB);
+        return const Color(0xFF21F3D0); // cyan
       case NewsCategory.hotspot:
-        return const Color(0xFFF2545B);
+        return const Color(0xFFFF1F8E); // neon magenta
       case NewsCategory.community:
-        return const Color(0xFF10B981);
+        return const Color(0xFFB37CFF); // ultraviolet purple
       case NewsCategory.traffic:
-        return const Color(0xFFF59E0B);
+        return const Color(0xFFFFD23F); // arcade yellow
       case NewsCategory.safety:
-        return const Color(0xFF6366F1);
+        return const Color(0xFFFF6F61); // alert coral
       case NewsCategory.news:
-        return const Color(0xFF0EA5E9);
+        return const Color(0xFFFFCDE2); // soft pink
     }
   }
 

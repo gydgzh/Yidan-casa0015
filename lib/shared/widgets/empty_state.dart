@@ -1,8 +1,9 @@
-// Generic empty-state widget. Used on the favorites tab and on the news list
-// when no items match the current filter. Design matches modern dashboards:
-// a soft icon, a headline and an optional action button.
+// Generic empty-state widget – cyberpunk styled.
 
 import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+import 'cyber_window.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -22,41 +23,55 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: scheme.primary.withOpacity(.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: scheme.primary, size: 34),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: CyberWindow(
+            title: '> NULL_BUFFER',
+            iconLeading: Icons.terminal_rounded,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceAlt,
+                    border: Border.all(
+                      color: AppTheme.softPink,
+                      width: 1.4,
+                    ),
                   ),
+                  child: Icon(icon, color: AppTheme.softPink, size: 28),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title.toUpperCase(),
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
+                ),
+                if (actionLabel != null && onAction != null) ...[
+                  const SizedBox(height: 18),
+                  FilledButton(
+                    onPressed: onAction,
+                    child: Text(actionLabel!.toUpperCase()),
+                  ),
+                ],
+              ],
             ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 20),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
+          ),
         ),
       ),
     );

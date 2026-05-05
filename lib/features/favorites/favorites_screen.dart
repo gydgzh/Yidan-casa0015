@@ -1,11 +1,11 @@
-// Favorites screen.
-//
-// Stage 1 shows a polished empty state; stage 2 will wire this screen to
-// a FavoritesProvider so users can see their saved news.
+// Favorites screen – cyberpunk styled empty state. Stage 2 wires this to a
+// FavoritesProvider; the visual layer is ready.
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/glitch_background.dart';
 
 class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
@@ -13,14 +13,21 @@ class FavoritesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.bg,
       appBar: AppBar(
-        title: const Text('Saved'),
+        backgroundColor: AppTheme.bg,
+        title: const Text('SAVED'),
       ),
-      body: const EmptyState(
-        icon: Icons.bookmark_border_rounded,
-        title: 'Nothing saved yet',
-        message:
-            'Tap the bookmark icon on any news item to keep it here. Your saved items will sync across devices once you sign in.',
+      body: const Stack(
+        children: [
+          GlitchBackground(),
+          EmptyState(
+            icon: Icons.bookmark_border_rounded,
+            title: 'BUFFER EMPTY',
+            message:
+                'No items saved yet. Tap the bookmark on any feed item to keep it here. Saved items will sync across devices once you sign in.',
+          ),
+        ],
       ),
     );
   }
